@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="th">    
+<head>    
+<meta charset="utf-8" />    
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />    
+<title>School Chatbot</title>    
+<style>    
+:root {    
+  --bg-image:81625.jpg;    
+  --me:#09a1ff;    
+  --bot:#000000;    
+  --card:#ff8c08;    
+  --accent:#de5127;    
+}    
+*{box-sizing:border-box;font-family:"Prompt",Arial,sans-serif;margin:0;padding:0;}    
+body{display:flex;justify-content:center;align-items:center;min-height:100vh;background-image:url('81625.jpg');background-size:cover;}    
+button{cursor:pointer;}  
+
+/* Login Screen */  
+#loginScreen{width:100%;max-width:360px;background:var(--card);border-radius:16px;box-shadow:0 8px 25px rgba(0,0,0,0.1);padding:32px 24px;text-align:center;}  
+#loginScreen h1{margin-bottom:24px;color:var(--accent);}  
+#loginScreen input{width:100%;padding:12px;margin-bottom:16px;border-radius:8px;border:1px solid #0b3a9f;font-size:16px;}  
+#loginScreen button{width:100%;padding:12px;border:none;border-radius:8px;background:var(--me);color:black;font-size:16px;}  
+
+/* Dashboard */
+#dashboard{display:none;flex-direction:column;width:100%;max-width:800px;min-height:100vh;background: rgba(255,255,255,0.95);border-radius:16px;padding:20px;position:relative;}
+#menu{display:flex;justify-content:flex-start;align-items:center;margin-bottom:20px;gap:10px;}
+.menu-btn{padding:10px 16px;border-radius:8px;border:none;font-weight:bold;background:var(--me);color:white;}
+.menu-btn:hover{background:#2563eb;}
+#content{flex:1;display:flex;flex-direction:column;gap:12px;}
+#content img{max-width:300px;border-radius:8px;}
+#backToChat{margin-top:16px;padding:10px 14px;background:var(--accent);color:white;border:none;border-radius:8px;cursor:pointer;}
+
+/* Chat Screen */
+#chatContainer{display:none;flex-direction:column;width:100%;max-width:480px;height:100vh;border-radius:16px;overflow:hidden;background: var(--card);box-shadow:0 8px 25px rgba(0,0,0,0.1);}
+header{padding:16px;background:var(--accent);color:#c1b5b5;display:flex;align-items:center;gap:10px;}
+header h1{font-size:18px;margin:0;flex:1;}
+header .small{font-size:12px;color:#c9ccd0;}
+header img{height:40px;cursor:pointer;}
+.chat-window{flex:1 1 auto;overflow-y:auto;padding:16px;padding-bottom:100px;display:flex;flex-direction:column;background: linear-gradient(180deg,#f0f8ff,#ffffff);}
+.messages{display:flex;flex-direction:column;gap:12px;}
+.msg{max-width:75%;padding:10px 14px;border-radius:12px;font-size:15px;line-height:1.5;word-break:break-word;}
+.me{align-self:flex-end;background:linear-gradient(90deg,var(--me),#60a5fa);color:white;border-bottom-right-radius:4px;}
+.bot{align-self:flex-start;background:#d7d9da;color:var(--bot);border:1px solid #e5e7eb;border-bottom-left-radius:4px;}
+.input-area{display:flex;gap:8px;padding:10px;border-top:1px solid #e5e7eb;background:#f9fafb;position:fixed;bottom:0;left:0;width:100%;max-width:480px;z-index:10;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.input-area .text,.input-area button,.input-area label{flex-shrink:0;display:flex;align-items:center;}
+.text{display:flex;gap:8px;}
+.text input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid #cbd5e1;font-size:15px;min-width:180px;}
+button{background:var(--me);border:none;color:white;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap;}
+button:hover{background:#2563eb;}
+#clearBtn{background:#ef4444;}
+input[type=file]{display:none;}
+label[for=fileInput]{background:#3a65f1;color:#75859f;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;cursor:pointer;font-size:14px;white-space:nowrap;}
+.dropzone{border:2px dashed #cbd5e1;padding:12px;border-radius:8px;text-align:center;color:#6b7280;font-size:14px;margin-bottom:12px;background:#f9fafb;}
+.image-preview{max-width:200px;border-radius:8px;display:block;margin-top:8px;border:1px solid #e5e7eb;}
+
+@media(max-width:520px){
+#chatContainer{max-width:100%;border-radius:0;height:100vh;}
+.chat-window{padding:10px;}
+.text input[type=text]{font-size:14px;}
+button,label[for=fileInput]{padding:8px 10px;}
+.dropzone{font-size:12px;padding:8px;}
+}
+</style>
+
+</head>    
+<body>  
+<!-- Login -->  
+<div id="loginScreen">    
+  <h1>เข้าสู่ระบบแชทบอท</h1>    
+  <input type="text" id="username" placeholder="กรอกชื่อของคุณ" />    
+  <button id="loginBtn">เข้าสู่ระบบ</button>    
+</div>  
+
+<!-- Dashboard -->  
+<div id="dashboard">    
+  <div id="menu">    
+    <img src="school_logo.png" alt="โลโก้โรงเรียน" id="schoolLogo">    
+    <button class="menu-btn" id="newsBtn">ประชาสัมพันธ์</button>    
+    <button class="menu-btn" id="chatBtn">แชทบอท</button>    
+    <button class="menu-btn" id="schoolBtn">แนะนำโรงเรียน</button>    
+  </div>    
+  <div id="content">    
+    <h2>ยินดีต้อนรับเข้าสู่โรงเรียนของเรา</h2>    
+    <p>กรุณาเลือกเมนูด้านบนเพื่อดูข้อมูล</p>    
+  </div>    
+</div>  
+
+<!-- Chat -->  
+<div id="chatContainer">    
+  <header>    
+    <img src="school_logo.png" id="logoBack" alt="ย้อนกลับ">    
+    <h1 id="userDisplay">แชตบอทโรงเรียน</h1>    
+    <div class="small">ส่งข้อความและอัปโหลดรูปภาพ</div>    
+  </header>    
+  <main class="chat-window" id="chatWindow">    
+    <div class="dropzone" id="dropzone">ลากรูปมาวาง หรือกดปุ่ม "รูปภาพ" เพื่ออัปโหลด</div>    
+    <div class="messages" id="messages"></div>    
+  </main>    
+  <div class="input-area">    
+    <div class="text">    
+      <input id="textInput" type="text" placeholder="พิมพ์ข้อความ..." autocomplete="off" />    
+      <label for="fileInput">รูปภาพ</label>    
+      <input id="fileInput" type="file" accept="image/*" />    
+    </div>    
+    <button id="sendBtn">ส่ง</button>    
+    <button id="clearBtn">ล้าง</button>    
+  </div>    
+</div>  
+
+<script>    
+// Elements    
+const loginScreen=document.getElementById('loginScreen');    
+const dashboard=document.getElementById('dashboard');    
+const chatContainer=document.getElementById('chatContainer');    
+const loginBtn=document.getElementById('loginBtn');    
+const usernameInput=document.getElementById('username');    
+const userDisplay=document.getElementById('userDisplay');    
+const messagesEl=document.getElementById('messages');    
+const textInput=document.getElementById('textInput');    
+const sendBtn=document.getElementById('sendBtn');    
+const clearBtn=document.getElementById('clearBtn');    
+const fileInput=document.getElementById('fileInput');    
+const dropzone=document.getElementById('dropzone');    
+const chatWindow=document.getElementById('chatWindow');    
+const content=document.getElementById('content');    
+const newsBtn=document.getElementById('newsBtn');    
+const chatBtn=document.getElementById('chatBtn');    
+const schoolBtn=document.getElementById('schoolBtn');    
+const schoolLogo=document.getElementById('schoolLogo');    
+const logoBack=document.getElementById('logoBack');    
+let currentUser="";
+
+// Login
+loginBtn.addEventListener('click',()=>{
+  const name=usernameInput.value.trim();
+  if(!name) return alert('กรุณากรอกชื่อของคุณ');
+  currentUser=name;
+  userDisplay.textContent=`${currentUser} แชตบอทโรงเรียน`;
+  loginScreen.style.display='none';
+  dashboard.style.display='flex';
+});
+
+// Menu Events
+newsBtn.addEventListener('click',()=>{
+  content.innerHTML=`<h2>ประชาสัมพันธ์</h2> 
+  <img src="news_image.jpg" alt="ข่าวประชาสัมพันธ์"> 
+  <p>สัปดาห์นี้มีกิจกรรมกีฬาสี วันศุกร์ประชุมผู้ปกครอง</p>`;
+});
+schoolBtn.addEventListener('click',()=>{
+  content.innerHTML=`<h2>แนะนำโรงเรียน</h2> 
+  <img src="school_image.jpg" alt="แนะนำโรงเรียน"> 
+  <p>โรงเรียนของเรามีหลักสูตรที่ทันสมัยและกิจกรรมหลากหลาย</p>`;
+});
+chatBtn.addEventListener('click',()=>{ 
+  dashboard.style.display='none'; 
+  chatContainer.style.display='flex'; 
+  loadHistory(); 
+
+  // ถ้าเข้าครั้งแรกยังไม่มีประวัติ ให้บอททักก่อน
+  if(!localStorage.getItem(`chat_history_${currentUser}`)){
+    appendMessage(textNode("สวัสดีครับ! ยินดีต้อนรับ 😊 อยากให้ช่วยเรื่องอะไรเกี่ยวกับโรงเรียน?"), 'bot');
+    saveHistory();
+  }
+});
+
+// โลโก้กลับ Dashboard
+schoolLogo.addEventListener('click',()=>{ 
+  dashboard.style.display='flex'; 
+  chatContainer.style.display='none'; 
+  content.innerHTML=`<h2>ยินดีต้อนรับเข้าสู่โรงเรียนของเรา</h2>
+  <p>กรุณาเลือกเมนูด้านบนเพื่อดูข้อมูล</p>`; 
+});
+logoBack.addEventListener('click',()=>{ 
+  dashboard.style.display='flex'; 
+  chatContainer.style.display='none'; 
+});
+
+// Scroll
+function scrollToBottom(){ chatWindow.scrollTo({top:chatWindow.scrollHeight,behavior:'smooth'}); }
+
+// Append Message
+function appendMessage(contentEl,className){ 
+  const wrapper=document.createElement('div'); 
+  wrapper.className='msg '+className; 
+  wrapper.appendChild(contentEl); 
+  messagesEl.appendChild(wrapper); 
+  scrollToBottom(); 
+}
+
+// Text Node
+function textNode(text,isLink=false,url=""){ 
+  const p=document.createElement('div'); 
+  if(isLink&&url){ 
+    const a=document.createElement('a'); 
+    a.href=url; 
+    a.textContent=text; 
+    a.target="_blank"; 
+    a.style.color="#1d4ed8"; 
+    a.style.textDecoration="underline"; 
+    p.appendChild(a); 
+  } else{ p.textContent=text; } 
+  return p; 
+}
+
+// Image Node
+function imageNode(src,alt){ 
+  const img=document.createElement('img'); 
+  img.src=src; 
+  img.alt=alt||'user image'; 
+  img.className='image-preview'; 
+  img.loading='lazy'; 
+  return img; 
+}
+
+// Bot Reply
+function botReplyForText(text){ 
+  text=text.trim().toLowerCase(); 
+  if(!text) return [{type:'text',content:"คุณยังไม่ได้พิมพ์ข้อความนะ"}]; 
+  const replies=[]; 
+  if(text.includes('สวัสดี')||text.includes('hi')){ 
+    replies.push({type:'text',content:'สวัสดีครับ! มีอะไรให้ช่วยเกี่ยวกับโรงเรียนไหมครับ?'}); 
+    return replies; 
+  } 
+  if(text.includes('อาหารกลางวัน')||text.includes('เมนู')){ 
+    replies.push({type:'text',content:'นี่คือเมนูอาหารกลางวันวันนี้:'}); 
+    replies.push({type:'image',content:'ATE_03.jpg',alt:'เมนูอาหารกลางวัน'}); 
+    return replies; 
+  } 
+  if(text.includes('กิจกรรม')){ 
+    replies.push({type:'text',content:'สัปดาห์นี้มีกิจกรรมกีฬาสี และวันศุกร์มีประชวันศุกร์ประชุมผู้ปกครอง</p>`;
+});
+schoolBtn.addEventListener('click',()=>{
+  content.innerHTML=`<h2>แนะนำโรงเรียน</h2> 
+  <img src="school_image.jpg" alt="แนะนำโรงเรียน"> 
+  <p>โรงเรียนของเรามีหลักสูตรที่ทันสมัยและกิจกรรมหลากหลาย</p>`;
+});
+chatBtn.addEventListener('click',()=>{ 
+  dashboard.style.display='none'; 
+  chatContainer.style.display='flex'; 
+  loadHistory(); 
+
+  // ถ้าเข้าครั้งแรกยังไม่มีประวัติ ให้บอททักก่อน
+  if(!localStorage.getItem(`chat_history_${currentUser}`)){
+    appendMessage(textNode("สวัสดีครับ! ยินดีต้อนรับ 😊 อยากให้ช่วยเรื่องอะไรเกี่ยวกับโรงเรียน?"), 'bot');
+    saveHistory();
+  }
+});
+
+// โลโก้กลับ Dashboard
+schoolLogo.addEventListener('click',()=>{ 
+  dashboard.style.display='flex'; 
+  chatContainer.style.display='none'; 
+  content.innerHTML=`<h2>ยินดีต้อนรับเข้าสู่โรงเรียนของเรา</h2>
+  <p>กรุณาเลือกเมนูด้านบนเพื่อดูข้อมูล</p>`; 
+});
+logoBack.addEventListener('click',()=>{ 
+  dashboard.style.display='flex'; 
+  chatContainer.style.display='none'; 
+});
+
+// Scroll
+function scrollToBottom(){ chatWindow.scrollTo({top:chatWindow.scrollHeight,behavior:'smooth'}); }
+
+// Append Message
+function appendMessage(contentEl,className){ 
+  const wrapper=document.createElement('div'); 
+  wrapper.className='msg '+className; 
+  wrapper.appendChild(contentEl); 
+  messagesEl.appendChild(wrapper); 
+  scrollToBottom(); 
+}
+
+// Text Node
+function textNode(text,isLink=false,url=""){ 
+  const p=document.createElement('div'); 
+  if(isLink&&url){ 
+    const a=document.createElement('a'); 
+    a.href=url; 
+    a.textContent=text; 
+    a.target="_blank"; 
+    a.style.color="#1d4ed8"; 
+    a.style.textDecoration="underline"; 
+    p.appendChild(a); 
+  } else{ p.textContent=text; } 
+  return p; 
+}
+
+// Image Node
+function imageNode(src,alt){ 
+  const img=document.createElement('img'); 
+  img.src=src; 
+  img.alt=alt||'user image'; 
+  img.className='image-preview'; 
+  img.loading='lazy'; 
+  return img; 
+}
+
+// Bot Reply
+function botReplyForText(text){ 
+  text=text.trim().toLowerCase(); 
+  if(!text) return [{type:'text',content:"คุณยังไม่ได้พิมพ์ข้อความนะ"}]; 
+  const replies=[]; 
+  if(text.includes('สวัสดี')||text.includes('hi')){ 
+    replies.push({type:'text',content:'สวัสดีครับ! มีอะไรให้ช่วยเกี่ยวกับโรงเรียนไหมครับ?'}); 
+    return replies; 
+  } 
+  if(text.includes('อาหารกลางวัน')||text.includes('เมนู')){ 
+    replies.push({type:'text',content:'นี่คือเมนูอาหารกลางวันวันนี้:'}); 
+    replies.push({type:'image',content:'ATE_03.jpg',alt:'เมนูอาหารกลางวัน'}); 
+    return replies; 
+  } 
+  if(text.includes('กิจกรรม')){ 
+    replies.push({type:'text',content:'สัปดาห์นี้มีกิจกรรมกีฬาสี และวันศุกร์มีประชุมผู้ปกครองค่ะ'}); 
+    return replies; 
+  } 
+  if(text.includes('เว็บไซต์')){ 
+    replies.push({type:'text',content:'คลิกที่นี่เพื่อไปเว็บไซต์โรงเรียน',link:'https://ate.ac.th/'}); 
+    return replies; 
+  } 
+  if(text.endsWith('?')){ 
+    replies.push({type:'text',content:'เป็นคำถามที่ดีค่ะ ฉันจะหาคำตอบให้เร็วที่สุดนะ'}); 
+    return replies; 
+  } 
+  if(text.includes('วิดีโอ')){ 
+    replies.push({type:'video',content:'https://www.youtube.com/channel/UC9pYE27LoQfnk7UYNsap3QA/videos',text:'ดูวิดีโอแนะนำโรงเรียน'}); 
+    return replies; 
+  } 
+  replies.push({type:'text',content:'ขอบคุณสำหรับข้อความครับ!'}); 
+  return replies; 
+}
+function botReplyForImage(){ 
+  return 'ฉันได้รับรูปของคุณแล้วค่ะ อยากให้ช่วยดูข้อมูลเกี่ยวกับรูปนี้ไหมคะ?'; 
+}
+
+// Send Text
+sendBtn.addEventListener('click',()=>{ 
+  const text=textInput.value.trim(); 
+  if(!text) return; 
+  appendMessage(textNode(text),'me'); 
+  textInput.value=''; 
+  setTimeout(()=>{ 
+    const replies=botReplyForText(text); 
+    replies.forEach(reply=>{ 
+      if(reply.type==='text'){ 
+        if(reply.link) appendMessage(textNode(reply.content,true,reply.link),'bot'); 
+        else appendMessage(textNode(reply.content),'bot'); 
+      } else if(reply.type==='image') appendMessage(imageNode(reply.content,reply.alt),'bot'); 
+      else if(reply.type==='video') appendMessage(textNode(reply.text,true,reply.content),'bot'); 
+    }); 
+    saveHistory(); 
+  },500); 
+});
+textInput.addEventListener('keydown',e=>{ if(e.key==='Enter') sendBtn.click(); });
+
+// Clear Chat
+clearBtn.addEventListener('click',()=>{ 
+  if(confirm('ต้องการลบประวัติสนทนาทั้งหมดหรือไม่?')){ 
+    messagesEl.innerHTML=''; 
+    saveHistory(); 
+  } 
+});
+
+// Handle Images
+function handleFiles(files){ 
+  for(const file of files){ 
+    if(!file.type.startsWith('image/')) continue; 
+    const reader=new FileReader(); 
+    reader.onload=(ev)=>{ 
+      const img=imageNode(ev.target.result,file.name); 
+      appendMessage(img,'me'); 
+      setTimeout(()=>{ 
+        appendMessage(textNode(botReplyForImage()),'bot'); 
+        saveHistory(); 
+      },600); 
+    }; 
+    reader.readAsDataURL(file); 
+  } 
+}
+fileInput.addEventListener('change',e=>{ handleFiles(e.target.files); fileInput.value=null; });
+['dragenter','dragover','dragleave','drop'].forEach(ev=>{ dropzone.addEventListener(ev,e=>e.preventDefault()); });
+dropzone.addEventListener('drop',e=>{ const dt=e.dataTransfer; if(dt && dt.files && dt.files.length) handleFiles(dt.files); });
+
+// Save & Load History
+function saveHistory(){ 
+  if(!currentUser) return; 
+  const items=[]; 
+  for(const n of messagesEl.children){ 
+    const cls=n.className.includes('me')?'me':'bot'; 
+    const linkEl=n.querySelector('a'); 
+    if(n.querySelector('img')) items.push({type:'image',who:cls,src:n.querySelector('img').src}); 
+    else if(n.querySelector('a')) items.push({type:'video',who:cls,url:n.querySelector('a').href,text:n.querySelector('a').textContent}); 
+    else if(linkEl) items.push({type:'text',who:cls,text:linkEl.textContent,link:linkEl.href}); 
+    else items.push({type:'text',who:cls,text:n.textContent}); 
+  } 
+  localStorage.setItem(`chat_history_${currentUser}`,JSON.stringify(items)); 
+}
+function loadHistory(){ 
+  if(!currentUser) return; 
+  const raw=localStorage.getItem(`chat_history_${currentUser}`); 
+  if(!raw) return; 
+  const items=JSON.parse(raw); 
+  for(const it of items){ 
+    if(it.type==='image') appendMessage(imageNode(it.src,'saved image'),it.who); 
+    else if(it.type==='video') appendMessage(textNode(it.text,true,it.url),it.who); 
+    else if(it.link) appendMessage(textNode(it.text,true,it.link),it.who); 
+    else appendMessage(textNode(it.text),it.who); 
+  } 
+}
+setInterval(saveHistory,2000);
+
+// Auto scroll on mobile
+textInput.addEventListener('focus',()=>{ setTimeout(()=>chatWindow.scrollTo({top:chatWindow.scrollHeight,behavior:'smooth'}),300); });
+window.addEventListener('resize',()=>{ setTimeout(()=>chatWindow.scrollTo({top:chat
